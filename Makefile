@@ -58,6 +58,7 @@ check: all lint
 	sh tests/portlost.sh
 	sh tests/linerace.sh
 	sh tests/natprobe.sh
+	sh tests/homenet.sh
 	sh tests/presence.sh
 	sh tests/ipv6.sh
 	sh tests/panel.sh

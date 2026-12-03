@@ -5,6 +5,8 @@ What changed, newest first. The reasons are in [docs/adr](docs/adr/README.md); w
 
 ## 0.5.82 (unreleased)
 
+**The owner's home network is a test** (`tests/homenet.sh`, needs `nft`): a desktop on a Wi-Fi LAN and two paired boxes behind a second NAT on that LAN (br-2: masquerade out, nothing new in), both behind a router that does not hairpin, and the switchboard outside, with the kernel's own NAT. The desktop joins, meshes and, turned off and on, is back with both boxes in about 1 s: the layout alone neither slows nor stops a connect.
+
 **`longwire natprobe`** ([ADR 0115](docs/adr/0115-a-nat-probe-needs-no-number.md)): this network's NAT, easy or strict, asked of the switchboard's two ports from one socket, with no identity, token or number; the switchboard answers an `ECHO` on its main port too (update the switchboard with this release). Test `natprobe`.
 
 **The pane, menu bar item and strip module are tested on hibr's real desktop as it runs them from 0.99.560** (each in a process of its own, hibr ADR 0050): `tests/hosted.sh` installs them as the catalogue does and drives a desktop session through hibr's screen harness; the in-process checks it replaces in `tests/pane.sh` and `tests/bar.sh` sourced the files into the desktop, which 0.99.560 refuses. The rate check that used the desktop's own clock went with them; the pane test still checks the rates with a stub clock.
