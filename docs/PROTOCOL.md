@@ -189,7 +189,7 @@ The full design is a ladder, each rung tried when the one before fails:
 - **IPv6** *(built)*: a node holds a second socket for it ([ADR 0027](adr/0027-ipv6-is-a-second-socket.md)); a global address is a host candidate and a path between two such nodes needs no punching. The switchboard may be reached over either family; one reached over IPv6 sends zero in the IPv4 address field of `NUMBER` and `HBACK`.
 - **More candidates:** PCP, and relay candidates (public members of the line that
   offer relaying) *(planned: M7)*.
-- **Mapping type** *(built)*. A switchboard also listens on its echo port, its own port + 2747 (9488 for 6741) ([ADR 0053](adr/0053-the-switchboard-has-ports-of-its-own.md)). A node sends that port an `ECHO`
+- **Mapping type** *(built)*. A switchboard also listens on its echo port, its own port + 2747 (9488 for 6741) ([ADR 0053](adr/0053-the-switchboard-has-ports-of-its-own.md)). A node sends that port an `ECHO` A switchboard answers an `ECHO` on its main port as well, within the same budget, so that `longwire natprobe` can ask both ports from one socket with no session ([ADR 0115](adr/0115-a-nat-probe-needs-no-number.md)).
   (`0x07 ‖ nonce:8`, padded to 40 bytes) and gets back `0x07 ‖ nonce:8 ‖ ip:4 ‖ port:2`, the address it was seen at.
   The reply is shorter than the request, so it cannot be used to amplify. If the port is the one the main port saw,
   the NAT is endpoint-independent (EIM, "easy"); if it differs, endpoint-dependent (EDM, "hard"). The node reports it

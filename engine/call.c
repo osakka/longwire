@@ -968,9 +968,28 @@ void echo_serve(lw_node *n)
 	echo_serve_fd(n, n->udp2);
 }
 
+/* Answer one ECHO on `fd`: the address and port the asker was seen at, in fewer bytes than it sent, within the echo budget. */
+static void echo_reply(lw_node *n, int fd, const uint8_t *in, size_t r, const struct sockaddr_in *a)
+{
+	uint8_t out[15];
+
+	if (r < 40 || in[0] != T_ECHO || a->sin_family != AF_INET)	/* a request is longer than its reply: no amplification */
+		return;
+	if (!echo_ok(n, a)) {
+		n->echo_shed++;
+		return;
+	}
+	out[0] = T_ECHO;
+	memcpy(out + 1, in + 1, 8);
+	memcpy(out + 9, &a->sin_addr, 4);
+	put16(out + 13, ntohs(a->sin_port));
+	n->tx_pkts++, n->tx_bytes_all += sizeof out;
+	sendto(fd, out, sizeof out, 0, (const struct sockaddr *)a, sizeof *a);
+}
+
 void echo_serve_fd(lw_node *n, int fd)
 {
-	uint8_t in[64], out[15];
+	uint8_t in[64];
 	struct sockaddr_in a;
 	socklen_t al;
 	int i;
@@ -981,18 +1000,8 @@ void echo_serve_fd(lw_node *n, int fd)
 
 		if (r < 0)
 			break;
-		if (r < 40 || in[0] != T_ECHO || al != sizeof a || a.sin_family != AF_INET)	/* a request is longer than its reply: no amplification */
-			continue;
-		if (!echo_ok(n, &a)) {
-			n->echo_shed++;
-			continue;
-		}
-		out[0] = T_ECHO;
-		memcpy(out + 1, in + 1, 8);
-		memcpy(out + 9, &a.sin_addr, 4);
-		put16(out + 13, ntohs(a.sin_port));
-		n->tx_pkts++, n->tx_bytes_all += sizeof out;
-		sendto(fd, out, sizeof out, 0, (struct sockaddr *)&a, sizeof a);
+		if (al == sizeof a)
+			echo_reply(n, fd, in, (size_t)r, &a);
 	}
 }
 
@@ -1010,6 +1019,12 @@ void echo_input(lw_node *n, const uint8_t *pkt, size_t len, const struct sockadd
 {
 	lw_peer *s = sbp(n);
 	const struct sockaddr_in *a = (const struct sockaddr_in *)src;
+
+	if (n->role) {				/* a switchboard answers an ECHO on its main port too, so that one socket can ask both ports and compare, with no session and no number (`longwire natprobe`, ADR 0115) */
+		if (sl == sizeof *a && len < 64)
+			echo_reply(n, n->udp, pkt, len, a);
+		return;
+	}
 
 	if (!s && n->sb >= 0 && n->sb_probe == 1 && len == 15 && !memcmp(pkt + 1, n->sb_probe_nonce, 8) && sl == sizeof *a &&
 	    n->peers[n->sb].ep.ss_family == AF_INET && a->sin_addr.s_addr == ((struct sockaddr_in *)&n->peers[n->sb].ep)->sin_addr.s_addr) {
@@ -2295,4 +2310,65 @@ int node_status_json(lw_node *n, char *o, size_t cap)
 	}
 	len = lw_app(o, cap, len, "}\n");
 	return len;
+}
+/* `longwire natprobe` (ADR 0115): from one UDP socket, an ECHO to the switchboard's main port and one to its echo port, and the two
+ * answers compared. The same mapped port from both means this network's NAT keeps one mapping for a socket whatever the destination
+ * (easy: hole punching works); a different one means a new mapping for each destination (strict). No identity, no session, no
+ * registration and no number: the two ports answer anyone, within the echo budget. Retried every half second until `wait` is over. */
+int lw_natprobe(const char *host, int port, double wait, char *out, size_t cap)
+{
+	struct addrinfo hint, *res = 0;
+	struct sockaddr_in sw[2];
+	uint8_t q[2][40], in[64];
+	char m[2][32] = { "", "" }, ps[8];
+	double t0 = lw_now(), next = 0;
+	int fd, got[2] = { 0, 0 }, k;
+	uint32_t ip[2] = { 0, 0 };
+	uint16_t pt[2] = { 0, 0 };
+
+	memset(&hint, 0, sizeof hint);
+	hint.ai_family = AF_INET;
+	hint.ai_socktype = SOCK_DGRAM;
+	snprintf(ps, sizeof ps, "%d", port);
+	if (port < 1 || port > 65535 || getaddrinfo(host, ps, &hint, &res) || !res)
+		return -1;
+	memcpy(&sw[0], res->ai_addr, sizeof sw[0]);
+	freeaddrinfo(res);
+	sw[1] = sw[0];
+	sw[1].sin_port = htons((uint16_t)echo_port_of(port));
+	if ((fd = socket(AF_INET, SOCK_DGRAM | SOCK_CLOEXEC | SOCK_NONBLOCK, 0)) < 0)
+		return -1;
+	for (k = 0; k < 2; k++) {
+		memset(q[k], 0, sizeof q[k]);
+		q[k][0] = T_ECHO;
+		lw_rand(q[k] + 1, 8);
+	}
+	while (lw_now() - t0 < wait && !(got[0] && got[1])) {
+		struct pollfd pf = { fd, POLLIN, 0 };
+
+		if (lw_now() >= next) {
+			for (k = 0; k < 2; k++)
+				if (!got[k])
+					sendto(fd, q[k], sizeof q[k], 0, (struct sockaddr *)&sw[k], sizeof sw[k]);
+			next = lw_now() + 0.5;
+		}
+		if (poll(&pf, 1, 100) > 0) {
+			struct sockaddr_in a;
+			socklen_t al = sizeof a;
+			ssize_t r = recvfrom(fd, in, sizeof in, 0, (struct sockaddr *)&a, &al);
+
+			for (k = 0; k < 2 && r == 15; k++)
+				if (!got[k] && in[0] == T_ECHO && !memcmp(in + 1, q[k] + 1, 8) && a.sin_addr.s_addr == sw[k].sin_addr.s_addr) {
+					got[k] = 1;
+					memcpy(&ip[k], in + 9, 4);
+					pt[k] = get16(in + 13);
+					inet_ntop(AF_INET, &ip[k], m[k], 20);
+					snprintf(m[k] + strlen(m[k]), sizeof m[k] - strlen(m[k]), ":%u", (unsigned)pt[k]);
+				}
+		}
+	}
+	close(fd);
+	LW_SN(out, cap, "{\"main\":\"%s\",\"echo\":\"%s\",\"nat\":\"%s\"}", m[0], m[1],
+	      !(got[0] && got[1]) ? "unknown" : (ip[0] == ip[1] && pt[0] == pt[1]) ? "easy" : "strict");
+	return 0;
 }

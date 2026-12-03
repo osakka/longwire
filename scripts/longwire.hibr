@@ -538,6 +538,38 @@ run_version() {
 	fi
 }
 
+# natprobe [HOST:PORT[/KEY]] [--profile NAME]: what this network's NAT does, asked of a switchboard's two ports from one socket (ADR 0115). No identity,
+# no session, no token, no number: run it anywhere, before and after an uplink change. The switchboard is the profile's (the default one) unless named.
+cmd_natprobe() {
+	local sb= prof= hp host port out
+	while [ $# -gt 0 ]; do
+		case $1 in
+		--profile) [ $# -ge 2 ] || { echo "longwire: --profile needs a name" >&2; exit 2; }; prof=$2; shift 2 ;;
+		*) sb=$1; shift ;;
+		esac
+	done
+	if [ -z "$sb" ]; then
+		profiles_read
+		prof=${prof:-$PDEFAULT}
+		[ -n "$prof" ] && profile_exists "$prof" && sb=${PF[$prof.switchboard]:-}
+		[ -n "$sb" ] || { echo "longwire: natprobe needs a switchboard: longwire natprobe HOST:PORT (or a profile that names one)" >&2; exit 2; }
+	fi
+	hp=${sb%%/*}
+	host=${hp%:*}
+	port=${hp##*:}
+	[ "$host" != "$hp" ] && [[ $port =~ ^[0-9]+$ ]] || { host=$hp; port=6741; }
+	out=$(run lw natprobe "$host" "$port") || exit 1
+	json parse NP "$out"
+	if [ "${NP[nat]}" = easy ]; then
+		echo "longwire: this network's NAT is easy: one public address and port for a socket, whoever it sends to (${NP[main]}). Direct connections work."
+	elif [ "${NP[nat]}" = strict ]; then
+		echo "longwire: this network's NAT is strict: a new port for each destination (${NP[main]} to the switchboard, ${NP[echo]} to its second port). A call connects when the other end's NAT is easy; between two strict ends a member relays it."
+	else
+		echo "longwire: no answer from both of the switchboard's ports at $host ($port and its echo port): UDP may be blocked here, or the switchboard is older than 0.5.82 (it answered: main '${NP[main]}', echo '${NP[echo]}')"
+		exit 1
+	fi
+}
+
 cmd_doctor() {
 	local notes line
 	notes=$(engine_notes "$(run_version)")
@@ -1477,6 +1509,7 @@ bundle)  run lw key new "$LW_SEED" > /dev/null; run lw key bundle "$LW_SEED" ;;
 show)    cmd_show ;;
 site)    cmd_site "$@" ;;
 doctor)  cmd_doctor ;;
+natprobe) cmd_natprobe "$@" ;;
 watch)   cmd_watch ;;
 help|-h|--help) usage ;;
 *)

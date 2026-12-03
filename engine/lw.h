@@ -107,6 +107,7 @@ void lw_operator_roll(const lw_id *op, const uint8_t line_id[8], uint8_t out[112
 void lw_operator_evict(const lw_id *op, const uint8_t line_id[8], const uint8_t kid[32], uint8_t out[144]);
 void lw_operator_pub(const lw_id *op, uint8_t out[32]);
 int  lw_address_parse(const char *s, uint8_t key_id[32]);	/* lw1... or 64 hex; 0 = ok */
+int  lw_natprobe(const char *host, int port, double wait, char *out, size_t cap);	/* the NAT's mapping, asked of a switchboard's two ports from one socket (ADR 0115): JSON in out; 0 = asked, -1 = no address */
 
 /* identity */
 int  lw_id_load(lw_id *id, const char *seed_path, int create);

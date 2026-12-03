@@ -694,6 +694,19 @@ int m_lw(sh *s, int ac, char **av)
 	}
 	if (!strcmp(av[1], "key"))
 		return do_key(s, ac, av);
+	if (!strcmp(av[1], "natprobe") && ac >= 4) {	/* lw natprobe HOST PORT: this network's NAT, asked of a switchboard's two ports (ADR 0115) */
+		char o[256];
+
+		if (lw_natprobe(av[2], atoi(av[3]), 4.0, o, sizeof o) < 0)
+		{
+			hibr_fail(s, "lw: natprobe: no IPv4 address for that switchboard");
+			return HIBR_FAIL;
+		}
+		hibr_ret(s, o);
+		if (!s->bind)
+			printf("%s\n", o);
+		return HIBR_OK;
+	}
 	if (!strcmp(av[1], "version")) {		/* the engine installed here: the scripts compare it with themselves and with the running node */
 		hibr_ret(s, LW_VERSION);
 		if (!s->bind)

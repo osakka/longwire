@@ -87,6 +87,15 @@ What the node is doing, as JSON.
 Say whether the scripts (from the hibr catalogue), the installed engine (from the package) and the running node agree on the version, and what to do if not.
 A running node keeps the engine it started with, so after an upgrade it must be turned off and on.
 .TP
+.BR natprobe " [" \fIHOST:PORT\fR "] [" \-\-profile " " \fIname\fR ]
+Say what this network's NAT does, asked of the switchboard's two ports from one socket:
+.I easy
+(one public port for a socket, whoever it sends to: direct connections work) or
+.I strict
+(a new port for each destination).
+It needs no identity, no token and no number, and registers nothing; the switchboard is the default profile's unless named.
+Run it on a new uplink before relying on it.
+.TP
 .B watch
 The node's events as sentences, as they happen.
 It only listens: Ctrl-C leaves and the node goes on.
