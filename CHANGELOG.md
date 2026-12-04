@@ -5,6 +5,8 @@ What changed, newest first. The reasons are in [docs/adr](docs/adr/README.md); w
 
 ## 0.5.83
 
+Published: hibr-apps de34b10, hibr-apt 581c17e, hibr-rpm 417d70f, hibr-arch 1f34bdf. Verified by one timed run of the whole check (`tests/run.py`): 76 of 76, 35 min wall.
+
 **A pair forms in seconds** ([ADR 0109](docs/adr/0109-two-boxes-named-to-each-other-pair-by-themselves.md)): with `--pair`, both boxes dialled each other, and only 30 s after start; now the one with the lower number dials as soon as it has its number. `pairauto` pairs in 4 s, not 34.
 
 **`tests/run.py`**: the check one test at a time, timed (wall and CPU), going on past a failure, with a rerun of only what failed.
