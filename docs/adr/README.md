@@ -124,6 +124,7 @@ yet carries the same `*(planned: M3)*` marker as the rest of the documentation.
 | [0113](0113-one-line-and-one-key-whatever-the-timing.md) | One line and one key, whatever the timing | accepted |
 | [0114](0114-a-box-says-its-role-from-the-start.md) | A box says its role from the start | accepted |
 | [0115](0115-a-nat-probe-needs-no-number.md) | A NAT probe needs no number | accepted |
+| [0116](0116-a-node-waits-for-its-switchboards-name.md) | A node waits for its switchboard's name | accepted |
 
 ---
 

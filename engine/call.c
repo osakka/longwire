@@ -672,6 +672,22 @@ static int pin_remove(lw_node *n, const char *num)
 	return 1;
 }
 
+/* A switchboard's name, looked up again every 2 s for up to 30 s while it does not resolve: a node started with its machine (a service at boot, a
+ * container) can come up before the name servers do, and it waits for them instead of ending (ADR 0116). 0 when resolved. */
+static int resolve_wait(const char *hp, struct sockaddr_storage *ss, socklen_t *len)
+{
+	double t0 = lw_now();
+
+	while (lw_resolve(hp, ss, len)) {
+		struct timespec ts = { 2, 0 };
+
+		if (lw_now() - t0 >= 30.0)
+			return -1;
+		nanosleep(&ts, 0);
+	}
+	return 0;
+}
+
 /* Register with a switchboard given as HOST:PORT/KEY (for a switchboard worker: the registry of codes). */
 /* A node's switchboard is looked up before the jack is attached: once a node holds a jack that takes everything (docs/adr/0045, 0056), every
  * packet of the machine goes into the line, name lookups too, and there is no way out through it until a call is up. */
@@ -683,9 +699,9 @@ int sb_lookup(lw_node *n, char *err, size_t errn)
 	if (n->role || !spec[0] || !slash || (size_t)(slash - spec) >= sizeof hp)
 		return 0;			/* nothing to look up, or sb_connect says what is wrong with it */
 	snprintf(hp, sizeof hp, "%.*s", (int)(slash - spec), spec);
-	if (lw_resolve(hp, &n->sb_pre, &n->sb_pre_len)) {
+	if (resolve_wait(hp, &n->sb_pre, &n->sb_pre_len)) {
 		n->sb_pre_len = 0;
-		snprintf(err, errn, "cannot resolve %s", hp);
+		snprintf(err, errn, "cannot resolve %s (tried for 30 s)", hp);
 		return -1;
 	}
 	return 0;
@@ -714,8 +730,8 @@ int sb_connect(lw_node *n, const char *spec, char *err, size_t errn)
 	if (n->sb_pre_len && !n->role) {		/* looked up before the jack was attached (sb_lookup) */
 		memcpy(&p->ep, &n->sb_pre, sizeof p->ep);
 		p->eplen = n->sb_pre_len;
-	} else if (lw_resolve(hp, &p->ep, &p->eplen)) {
-		snprintf(err, errn, "cannot resolve %s", hp);
+	} else if (resolve_wait(hp, &p->ep, &p->eplen)) {
+		snprintf(err, errn, "cannot resolve %s (tried for 30 s)", hp);
 		return -1;
 	}
 	p->dial = 1;

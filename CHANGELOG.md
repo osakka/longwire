@@ -3,6 +3,10 @@
 What changed, newest first. The reasons are in [docs/adr](docs/adr/README.md); what is still to come is in
 [docs/ROADMAP.md](docs/ROADMAP.md). `git log` is the full history.
 
+## 0.5.83 (unreleased)
+
+**A node waits for its switchboard's name** ([ADR 0116](docs/adr/0116-a-node-waits-for-its-switchboards-name.md)): a name that does not resolve at start is asked again every 2 s for up to 30 s, so a box started before its site's name servers no longer ends with "cannot resolve". Test `resolvewait`.
+
 ## 0.5.82
 
 Published: hibr-apps 620e8e4, hibr-apt 64d3697, hibr-rpm 5fef0bd, hibr-arch 021e437.
