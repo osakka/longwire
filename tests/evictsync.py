@@ -69,6 +69,9 @@ def main():
     check(until(lambda: nc.replace("-", "") not in D.cmd("peers")[1].replace("-", ""), 30) is not None, "it takes C off its record by itself")
     same = until(lambda: fp(A) == fp(B) == fp(D) and fp(A), 60)	# members retell their key every 20 s
     check(same is not None, f"and A, B and the desktop end with one key, the newest: {[fp(X) for X in (A, B, D)]}")
+    if same is None:
+        for X in (A, B, D):
+            print("  ", X.name, fp(X), [(p["number"], p["state"], p.get("linked")) for p in X.status()["peers"]])
     L.finish("evictsync")
 
 

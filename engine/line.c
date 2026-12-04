@@ -9,6 +9,9 @@
 #include <string.h>
 #include <sys/stat.h>
 #include <time.h>
+
+#define LH_HAS   0x0f		/* the line hello's first byte: on a line or not (ADR 0105) */
+#define LH_REPLY 0x10		/* ...and this is a hello said again in answer to one that came after ours (ADR 0113) */
 #include <unistd.h>
 #include "int.h"
 #include "../vendor/monocypher/monocypher.h"
@@ -883,6 +886,7 @@ int line_number_is(lw_node *n, const char *number, const uint8_t kid[32])
 }
 
 static void line_hello(lw_node *n, lw_peer *p);
+static void line_hello_send(lw_node *n, lw_peer *p, int flags);
 static void line_hello_held(lw_node *n);
 
 void line_call_up(lw_node *n, lw_peer *p)
@@ -924,16 +928,23 @@ static int line_pending(lw_node *n, const lw_peer *p)
 	return 0;
 }
 
-static void line_hello(lw_node *n, lw_peer *p)
+/* The line hello itself: whether we are on a line (1), on one and leaving it for the other's (2, ADR 0105) or on none (0), and which; LH_REPLY marks
+ * one sent again in answer to a hello that came after ours. */
+static void line_hello_send(lw_node *n, lw_peer *p, int flags)
 {
 	uint8_t b[9];
 
+	b[0] = (uint8_t)((n->line.have ? (p->lh_yield ? 2 : 1) : 0) | flags);
+	memcpy(b + 1, n->line.id, 8);
+	ctl_msg_send(n, p, M_LINEHELLO, b, 9);
+}
+
+static void line_hello(lw_node *n, lw_peer *p)
+{
 	if (!n->registered || p->lh_sent || line_pending(n, p))
 		return;
 	p->lh_yield = line_would_yield(n, p);
-	b[0] = (uint8_t)(n->line.have ? (p->lh_yield ? 2 : 1) : 0);	/* 2: on a line, and leaving it for yours (ADR 0105) */
-	memcpy(b + 1, n->line.id, 8);
-	ctl_msg_send(n, p, M_LINEHELLO, b, 9);
+	line_hello_send(n, p, 0);
 	p->lh_sent = 1;
 	p->lh_t = n->now;
 	if (p->lh_got)
@@ -1271,9 +1282,12 @@ void line_msg(lw_node *n, lw_peer *p, uint8_t msg, const uint8_t *pl, size_t len
 	case M_LINEHELLO:
 		if (len < 9)
 			return;
-		p->lh_has = pl[0];
+		p->lh_has = pl[0] & LH_HAS;
 		memcpy(p->lh_id, pl + 1, 8);
 		p->lh_got = 1;
+		if (p->lh_sent && !(pl[0] & LH_REPLY))	/* a hello after ours: the other end started its handshake again (a new session on a record we kept),
+							 * and waits for ours, which it does not have: say it again, as a reply, which is not answered (ADR 0113) */
+			line_hello_send(n, p, LH_REPLY);
 		if (p->lh_sent)
 			decide(n, p);
 		return;

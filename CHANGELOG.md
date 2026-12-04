@@ -5,6 +5,8 @@ What changed, newest first. The reasons are in [docs/adr](docs/adr/README.md); w
 
 ## 0.5.83
 
+**A repeated line hello is answered** ([ADR 0113](docs/adr/0113-one-line-and-one-key-whatever-the-timing.md)): a member reconnecting on a peer record the other end kept could stay up but unlinked, taking no line key, eviction or admit; the other end now says its hello again, as a reply. `longwire status` shows each peer's `linked`. Found by `evictsync` (it now passes 8 of 8).
+
 **A node waits for its switchboard's name** ([ADR 0116](docs/adr/0116-a-node-waits-for-its-switchboards-name.md)): a name that does not resolve at start is asked again every 2 s for up to 30 s, so a box started before its site's name servers no longer ends with "cannot resolve". Test `resolvewait`.
 
 ## 0.5.82
