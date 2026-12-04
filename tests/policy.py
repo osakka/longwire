@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-or-later
 # The switchboard's policy script and the engine agree on a token (CHANGELOG 0.5.41): a token is spent only once its node has a number, and a
-# verdict that comes too late earns the node no strike. The script is made slow for one registration with a stand-in `date` that sleeps; the
+# verdict that comes too late earns the node no strike. The script is made slow for one registration by a tokens file that answers late (a pipe); the
 # node is refused for want of a verdict, asks again on its next session, and gets its number with the same token.
 import json, os, subprocess, sys, time
 
@@ -26,17 +26,26 @@ def main():
     sh("ip link set lo up")
     ns = L.mkns()
     subprocess.run(["nsenter", "-t", str(ns.pid), "-n", "ip", "link", "set", "lo", "up"])
-    os.makedirs(f"{T}/bin", exist_ok=True)
-    real = subprocess.run(["sh", "-c", "command -v date"], capture_output=True, text=True).stdout.strip()
-    open(f"{T}/bin/date", "w").write(f"#!/bin/sh\n[ -e {T}/slow ] && rm -f {T}/slow && sleep 12\nexec {real} \"$@\"\n")
-    os.chmod(f"{T}/bin/date", 0o755)
-    os.environ["PATH"] = f"{T}/bin:" + os.environ["PATH"]
     open(f"{T}/tokens", "w").write("tokSLOW 123456786\n")		# a reserved number (its check digit is right)
     S = Node("S", ns, "longwire-switchboard.hibr", ["--registry", "none", "--listen", "127.0.0.1:1877", "--tokens", f"{T}/tokens"])
     until(lambda: os.path.exists(S.home + "/sb/seed") and os.path.exists(S.sock), 15)
     sba = subprocess.run([HIBR, "-c", f"mod load {MOD}; lw key address {S.home}/sb/seed"], capture_output=True, text=True).stdout.strip()
 
-    open(f"{T}/slow", "w").write("")					# the script's next event takes 12 s: longer than the engine waits (10 s)
+    # the script's next lookup takes 12 s, longer than the engine waits (10 s): the tokens file becomes a pipe that answers only then, and is a plain
+    # file again afterwards (the script reads it with hibr's own read; there is no outside program left to slow down, LW-25)
+    import threading
+    body = open(f"{T}/tokens").read()
+    os.unlink(f"{T}/tokens")
+    os.mkfifo(f"{T}/tokens")
+
+    def late():
+        time.sleep(12)
+        with open(f"{T}/tokens", "w") as f:		# opens when the script has opened it to read, and writes after the 12 s
+            f.write(body)
+        os.unlink(f"{T}/tokens")
+        open(f"{T}/tokens.tmp", "w").write(body)
+        os.rename(f"{T}/tokens.tmp", f"{T}/tokens")
+    threading.Thread(target=late, daemon=True).start()
     os.makedirs(f"{T}/A/lw", exist_ok=True)
     A = Node("A", ns, "longwire.hibr", ["up", "--switchboard", f"127.0.0.1:1877/{sba}", "--sock-port", f"{T}/A/p:{T}/A/h", "--listen", "127.0.0.1:4001",
                                        "--cand-loopback", "--keepalive", "5", "--sb-rekey", "8", "--token", "tokSLOW"])
