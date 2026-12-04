@@ -78,6 +78,8 @@ hibr at `HIBR_MIN` (the oldest release the suite has been run against), and its 
 [ADR 0028](adr/0028-one-deb-and-the-others-from-it.md). The three are published in hibr's own signed repositories, which also carry hibr (set one up as hibr's README says, then
 `apt install longwire`, `dnf install longwire` or `pacman -S longwire`). A Homebrew formula is *(planned: M5)*, and waits for macOS.
 
+**Publishing a release** is one command, from the worktree the check ran on, once the other sessions that write the shared repositories have cleared it: `packaging/release.sh VERSION` publishes the catalogue entries, the three packages and the Android app (on the forge's release of the tag, the only APK kept there), records the publish in CHANGELOG.md, tags the release and pushes. `--dry-run` checks that everything it needs is in place and changes nothing.
+
 **The services.** `longwire-switchboard.service` runs a switchboard: put `ARGS="--listen 6741 --registry none"` (or your
 registry) in `/etc/longwire/switchboard.conf` and enable it. `longwire@NIC.service` runs a spliced site node on `NIC` with the
 arguments in `/etc/longwire/NIC.conf`; it holds `CAP_NET_RAW` and nothing else. Both run as a transient user with a state

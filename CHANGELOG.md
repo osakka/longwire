@@ -5,6 +5,8 @@ What changed, newest first. The reasons are in [docs/adr](docs/adr/README.md); w
 
 ## 0.5.84 (unreleased)
 
+**Publishing is one command**: `packaging/release.sh VERSION` (catalogue, packages, app, CHANGELOG, tag, the app on the forge), `--dry-run` to check first.
+
 **The Android app is published on the forge**: each release's signed APK on its release (`packaging/android-release.sh`), and only the newest kept.
 
 ## 0.5.83
