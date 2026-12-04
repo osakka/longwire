@@ -3,7 +3,7 @@
 What changed, newest first. The reasons are in [docs/adr](docs/adr/README.md); what is still to come is in
 [docs/ROADMAP.md](docs/ROADMAP.md). `git log` is the full history.
 
-## 0.5.83 (unreleased)
+## 0.5.83
 
 **A node waits for its switchboard's name** ([ADR 0116](docs/adr/0116-a-node-waits-for-its-switchboards-name.md)): a name that does not resolve at start is asked again every 2 s for up to 30 s, so a box started before its site's name servers no longer ends with "cannot resolve". Test `resolvewait`.
 
