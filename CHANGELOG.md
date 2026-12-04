@@ -3,7 +3,7 @@
 What changed, newest first. The reasons are in [docs/adr](docs/adr/README.md); what is still to come is in
 [docs/ROADMAP.md](docs/ROADMAP.md). `git log` is the full history.
 
-## 0.5.82 (unreleased)
+## 0.5.82
 
 **The scripts use hibr's own functions instead of outside programs** (LW-25; needs hibr 0.99.570): `grep`, `cat`, `head`, `tail`, `sed`, `tr`, `od`, `dirname`, `date`, `sleep`, `chmod` and `id -u` are gone from both scripts; `ip`, `resolvectl`, `pkexec`, `qrencode`, `nohup`, `hostname -f`, `stat` and `chown` stay. Tests that are root in their namespace run the installed hibr (root hibr loads modules only from its installed folder).
 
