@@ -47,7 +47,7 @@ def show(resolvectl_says=None):
     if resolvectl_says is not None:
         open(T + "/bin/resolvectl", "w").write(f"#!/bin/sh\necho '{resolvectl_says}'\n")
         os.chmod(T + "/bin/resolvectl", 0o755)
-    env = dict(HOME=T, XDG_CONFIG_HOME=T + "/cfg", LW_SOCK=sock, LONGWIRE_MOD=MOD, PATH=T + "/bin")
+    env = dict(HOME=T, XDG_CONFIG_HOME=T + "/cfg", LW_SOCK=sock, LONGWIRE_MOD=MOD, PATH=T + "/bin", HIBR_MODPATH=os.environ.get("HIBR_MODPATH", ""))	# hibr's sys module, which the script loads (LW-25)
     r = subprocess.run([HIBR, ROOT + "/scripts/longwire.hibr", "show"], env=env, capture_output=True, text=True, timeout=30)
     return r.stdout
 
