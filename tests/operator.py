@@ -115,7 +115,9 @@ def main():
     check(F.w.up.wait(60), "and the test is reading the founder's events")
     # the founder, back before it heard of the eviction, may have called A as a member; that call ends when the eviction reaches it, and until then A's own
     # dial is turned down at A ("already connected") before F could refuse it (a full run on a loaded machine failed so)
-    check(until(lambda: not any(p["number"] == nums["F"] and p["state"] == "up" for p in A.status()["peers"]), 60) is not None, "A has no session with the founder before it rings")
+    check(until(lambda: not any(p["number"] == nums["F"] and p["state"] == "up" for p in A.status()["peers"]) and
+                        not any(c["number"] == nums["F"] for c in A.status()["calls"]), 60) is not None,
+          "A has no session and no call with the founder before it rings (the founder's own call to A, made before it heard of the eviction, is over)")
     mk = F.w.mark()
     A2 = A.cmd("dial", nums["F"])
     e = F.w.wait("call-failed", 20, after=mk)
