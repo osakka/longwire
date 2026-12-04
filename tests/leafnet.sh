@@ -4,6 +4,7 @@
 set -e
 cd "$(dirname "$0")/.."
 HIBR=${HIBR:-../hibr/build/hibr}
+export HIBR_MODPATH="${HIBR_MODPATH:-$(dirname "$(readlink -f "$HIBR")")/mods}"	# hibr's own modules (sys, bytes) beside the hibr the test runs
 B=build
 mkdir -p "$B"
 VENDOR="vendor/monocypher/monocypher.c vendor/monocypher/monocypher-ed25519.c $(ls vendor/mlkem768/*.c | grep -v compat.h)"

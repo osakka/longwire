@@ -3,6 +3,7 @@
 # Dial by name (ADR 0082): the longwire numbers in the address book, through a stand-in for hibr's `contacts` command. Needs ../hibr/build/hibr (or $HIBR) and the module.
 cd "$(dirname "$0")/.." || exit 1
 HIBR=${HIBR:-../hibr/build/hibr}
+export HIBR_MODPATH="${HIBR_MODPATH:-$(dirname "$(readlink -f "$HIBR")")/mods}"	# hibr's own modules (sys, bytes) beside the hibr the test runs
 SCRIPT=$PWD/scripts/longwire.hibr
 T=$(mktemp -d /tmp/lwbook.XXXXXX) || exit 1
 trap 'rm -rf "$T"' EXIT

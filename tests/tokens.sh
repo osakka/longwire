@@ -3,6 +3,7 @@
 # `longwire-switchboard token`: make, list and remove registration tokens. It touches only the tokens file and needs no running switchboard.
 cd "$(dirname "$0")/.." || exit 1
 HIBR=${HIBR:-../hibr/build/hibr}
+export HIBR_MODPATH="${HIBR_MODPATH:-$(dirname "$(readlink -f "$HIBR")")/mods}"	# hibr's own modules (sys, bytes) beside the hibr the test runs
 SB=$PWD/scripts/longwire-switchboard.hibr
 T=$(mktemp -d /tmp/lwtok.XXXXXX) || exit 1
 trap 'rm -rf "$T"' EXIT

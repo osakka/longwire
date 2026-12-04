@@ -4,6 +4,7 @@
 # one of them and look as if it did nothing. No node runs here; the scripts' version is set by hand to be newer and older than the engine's.
 cd "$(dirname "$0")/.." || exit 1
 HIBR=${HIBR:-../hibr/build/hibr}
+export HIBR_MODPATH="${HIBR_MODPATH:-$(dirname "$(readlink -f "$HIBR")")/mods}"	# hibr's own modules (sys, bytes) beside the hibr the test runs
 export LONGWIRE_MOD=$PWD/build/longwire.so
 T=$(mktemp -d /tmp/lwdoc.XXXXXX) || exit 1
 trap 'rm -rf "$T"' EXIT

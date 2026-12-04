@@ -7,6 +7,16 @@ import json, os, shlex, shutil, socket, subprocess, tempfile, threading, time
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 HIBR = os.environ.get("HIBR", ROOT + "/../hibr/build/hibr")
+# hibr's own modules (sys, bytes: the scripts load them, LW-25) are beside the hibr the tests run, in its build tree's mods folder, which that hibr does
+# not search by itself; an installed hibr finds its modules where it was installed
+if not os.environ.get("HIBR_MODPATH"):
+    os.environ["HIBR_MODPATH"] = os.path.join(os.path.dirname(os.path.realpath(HIBR)), "mods")
+# As root, hibr loads modules only from the folder it was installed with (hibr ADR 0016): HIBR_MODPATH is ignored, and a build tree's hibr looks in
+# /usr/local/lib/hibr. A test in `unshare -Ur` is root in its namespace, so it runs the installed hibr, whose modules are where it looks (the hibr
+# session's choice, 2026-12-04). Said once, so that a run meant for another hibr is not mistaken for one.
+if os.geteuid() == 0 and os.path.exists("/usr/bin/hibr") and os.path.realpath(HIBR) != "/usr/bin/hibr":
+    print(f"note: root in this namespace: the scripts run on the installed /usr/bin/hibr, not {HIBR} (as root hibr loads modules only from its installed folder)", flush=True)
+    HIBR = "/usr/bin/hibr"
 MOD = ROOT + "/build/longwire.so"
 T = tempfile.mkdtemp(prefix="lwtest.")
 fails, procs, namespaces = [], [], []

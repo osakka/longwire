@@ -9,6 +9,7 @@ unshare -Urn python3 -I tests/sw.py
 # the same file sourced under hibr's own desktop code, to see that it loads and registers there (nothing is drawn). Outside the
 # namespace for the reason tests/pane.sh gives.
 HIBR=${HIBR:-../hibr/build/hibr}
+export HIBR_MODPATH="${HIBR_MODPATH:-$(dirname "$(readlink -f "$HIBR")")/mods}"	# hibr's own modules (sys, bytes) beside the hibr the test runs
 DD=$(dirname "$HIBR")/../programs/desktop
 if [ -d "$DD" ] && [ "$(id -u)" != 0 ]; then
 	out=$(HIBR_MODPATH="$PWD/build:$(dirname "$HIBR")/mods" "$HIBR" -c "

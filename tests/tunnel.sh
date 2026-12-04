@@ -6,6 +6,7 @@
 # networks stay its own, that IPv6 does not leak past the line, and that the machine has its own road back the moment the jack loses its carrier.
 cd "$(dirname "$0")/.." || exit 1
 HIBR=$(readlink -f "${HIBR:-../hibr/build/hibr}")
+export HIBR_MODPATH="${HIBR_MODPATH:-$(dirname "$(readlink -f "$HIBR")")/mods}"	# hibr's own modules (sys, bytes) beside the hibr the test runs
 if ! unshare -rnm true 2> /dev/null; then
 	echo "skip tunnel: no user and network namespaces here"
 	exit 0

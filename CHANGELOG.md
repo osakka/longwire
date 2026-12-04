@@ -5,6 +5,8 @@ What changed, newest first. The reasons are in [docs/adr](docs/adr/README.md); w
 
 ## 0.5.82 (unreleased)
 
+**The scripts use hibr's own functions instead of outside programs** (LW-25; needs hibr 0.99.570): `grep`, `cat`, `head`, `tail`, `sed`, `tr`, `od`, `dirname`, `date`, `sleep`, `chmod` and `id -u` are gone from both scripts; `ip`, `resolvectl`, `pkexec`, `qrencode`, `nohup`, `hostname -f`, `stat` and `chown` stay. Tests that are root in their namespace run the installed hibr (root hibr loads modules only from its installed folder).
+
 **The owner's home network is a test** (`tests/homenet.sh`, needs `nft`): a desktop on a Wi-Fi LAN and two paired boxes behind a second NAT on that LAN (br-2: masquerade out, nothing new in), both behind a router that does not hairpin, and the switchboard outside, with the kernel's own NAT. The desktop joins, meshes and, turned off and on, is back with both boxes in about 1 s: the layout alone neither slows nor stops a connect.
 
 **`longwire natprobe`** ([ADR 0115](docs/adr/0115-a-nat-probe-needs-no-number.md)): this network's NAT, easy or strict, asked of the switchboard's two ports from one socket, with no identity, token or number; the switchboard answers an `ECHO` on its main port too (update the switchboard with this release). Test `natprobe`.

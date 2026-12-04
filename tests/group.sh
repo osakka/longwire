@@ -6,6 +6,7 @@
 set -e
 cd "$(dirname "$0")/.."
 HIBR=${HIBR:-../hibr/build/hibr}
+export HIBR_MODPATH="${HIBR_MODPATH:-$(dirname "$(readlink -f "$HIBR")")/mods}"	# hibr's own modules (sys, bytes) beside the hibr the test runs
 MOD=$PWD/build/longwire.so
 [ "$(id -u)" != 0 ] || { echo "skip the control socket group test: it needs an ordinary user to map more ids from"; exit 0; }
 command -v newuidmap > /dev/null && command -v newgidmap > /dev/null && command -v setpriv > /dev/null &&

@@ -4,6 +4,7 @@
 # `ip` that only writes down what it was asked, so nothing on this machine changes.
 cd "$(dirname "$0")/.." || exit 1
 HIBR=$(readlink -f "${HIBR:-../hibr/build/hibr}")
+export HIBR_MODPATH="${HIBR_MODPATH:-$(dirname "$(readlink -f "$HIBR")")/mods}"	# hibr's own modules (sys, bytes) beside the hibr the test runs
 H=$PWD/packaging/longwire-jack
 T=$(mktemp -d /tmp/lwjack.XXXXXX) || exit 1
 trap 'rm -rf "$T"' EXIT

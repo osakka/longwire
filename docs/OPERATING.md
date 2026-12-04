@@ -224,8 +224,8 @@ LW_SOCK=/run/longwire/eth0/ctl longwire show      # the engine line of a site no
 
 A release note that says it is a switchboard fix needs the package on the switchboard's machine and that restart; a switchboard's status does not name its
 engine. If `doctor` still says the package is older after the upgrade, `apt policy longwire` shows what is installed and what the repository offers. A script
-newer than the module can fail with `unknown option` (for example, `--max-numbers` against an older module): upgrade the package first. The package needs hibr 0.99.430
-or newer (module ABI 17): hibr refuses an engine built for another ABI ("abi 16, shell expects 17"), so update hibr and longwire together.
+newer than the module can fail with `unknown option` (for example, `--max-numbers` against an older module): upgrade the package first. The package needs hibr 0.99.570
+or newer (its `sys` and `bytes` modules for the scripts, and module ABI 17): hibr refuses an engine built for another ABI ("abi 16, shell expects 17"), so update hibr and longwire together.
 
 ## Remove
 
