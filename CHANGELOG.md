@@ -3,6 +3,10 @@
 What changed, newest first. The reasons are in [docs/adr](docs/adr/README.md); what is still to come is in
 [docs/ROADMAP.md](docs/ROADMAP.md). `git log` is the full history.
 
+## 0.5.84 (unreleased)
+
+**The Android app is published on the forge**: each release's signed APK on its release (`packaging/android-release.sh`), and only the newest kept.
+
 ## 0.5.83
 
 Published: hibr-apps de34b10, hibr-apt 581c17e, hibr-rpm 417d70f, hibr-arch 1f34bdf. Verified by one timed run of the whole check (`tests/run.py`): 76 of 76, 35 min wall.
