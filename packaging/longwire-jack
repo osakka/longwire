@@ -36,6 +36,15 @@ fn fail(msg, int code = 2) {
 	echo "longwire-jack: $msg" >&2
 	exit $code
 }
+mod load sys || fail "hibr's sys module is missing (hibr 0.99.570 or later)" 3
+# jack_has TEXT ERE: a line of TEXT matches the extended regular expression (no grep is run, LW-25)
+fn jack_has(text, re) {
+	local l
+	while IFS= read -r l; do
+		[[ $l =~ $re ]] && return 0
+	done <<< "$text"
+	return 1
+}
 
 addr=
 dhcp=
@@ -93,7 +102,7 @@ table=$(( 7700 + ${tap#lw} ))
 fn rules_off() {
 	local f
 	for f in 4 6; do
-		if ip -$f rule show pref 7701 2> /dev/null | grep -qw "lookup $table"; then
+		if jack_has "$(ip -$f rule show pref 7701 2> /dev/null)" "(^|[^[:alnum:]_])lookup $table([^[:alnum:]_]|$)"; then
 			ip -$f rule del pref 7701 2> /dev/null
 			ip -$f rule del pref 7700 2> /dev/null
 			ip -$f route flush table "$table" 2> /dev/null
@@ -244,11 +253,11 @@ fi
 
 if [ -n "$everything" ]; then		# one device at a time has everything, and the two places in the rules must be free or ours
 	held=$(ip -4 rule show pref 7701 2> /dev/null)
-	if [ -n "$held" ] && ! printf '%s\n' "$held" | grep -qw "lookup $table"; then
+	if [ -n "$held" ] && ! jack_has "$held" "(^|[^[:alnum:]_])lookup $table([^[:alnum:]_]|$)"; then
 		fail "something else already takes everything ($held); turn it off there first" 3
 	fi
 	held=$(ip -4 rule show pref 7700 2> /dev/null)
-	if [ -n "$held" ] && ! printf '%s\n' "$held" | grep -q "suppress_prefixlength 0"; then
+	if [ -n "$held" ] && ! jack_has "$held" "suppress_prefixlength 0"; then
 		fail "the place in the rules longwire uses (7700) is taken by something else: $held" 3
 	fi
 fi
@@ -289,14 +298,14 @@ if [ -n "$everything" ]; then
 		ip -6 route replace default dev "$tap" table "$table" || exit 1
 	fi
 	for f in "${fams[@]}"; do
-		ip -$f rule show pref 7700 2> /dev/null | grep -q "suppress_prefixlength 0" || ip -$f rule add pref 7700 lookup main suppress_prefixlength 0 || exit 1
-		ip -$f rule show pref 7701 2> /dev/null | grep -qw "lookup $table" || ip -$f rule add pref 7701 lookup "$table" || exit 1
+		jack_has "$(ip -$f rule show pref 7700 2> /dev/null)" "suppress_prefixlength 0" || ip -$f rule add pref 7700 lookup main suppress_prefixlength 0 || exit 1
+		jack_has "$(ip -$f rule show pref 7701 2> /dev/null)" "(^|[^[:alnum:]_])lookup $table([^[:alnum:]_]|$)" || ip -$f rule add pref 7701 lookup "$table" || exit 1
 	done
 else
 	rules_off
 fi
 if [ -n "$share" ]; then
-	mkdir -p "$rundir" && chmod 755 "$rundir" || exit 1
+	mkdir -p "$rundir" && fmode -s 755 "$rundir" || exit 1
 	if [ ! -r "$sharef" ]; then		# what the way out's forwarding was, once, before it is first turned on
 		was=0
 		read -r was < "$proc/ipv4/conf/$odev/forwarding"
@@ -349,7 +358,7 @@ fi
 client=
 if [ -n "$dhcp" ]; then
 	rundir=${LONGWIRE_RUN:-/run/longwire}
-	mkdir -p "$rundir" && chmod 755 "$rundir" || exit 1
+	mkdir -p "$rundir" && fmode -s 755 "$rundir" || exit 1
 	pidf=$rundir/dhcp-$tap.pid
 	bin=${LONGWIRE_DHCP:-${0%/*}/lw-dhcp}
 	[ -x "$bin" ] || fail "the DHCP client $bin is not there (the longwire package installs it)" 3
@@ -385,7 +394,7 @@ if [ -n "$dhcp" ]; then
 		st=
 		read -r st < "$rundir/dhcp-$tap.state" 2> /dev/null
 		case $st in searching* | bound*) break ;; failed* | stopped*) fail "the DHCP client ended as it started ($st); run $bin --foreground $tap as root to see why" 3 ;; esac
-		sleep 0.25
+		sleepms 250
 	done
 	case $st in searching* | bound*) ;; *) fail "the DHCP client did not say it was up; run $bin --foreground $tap as root to see why" 3 ;; esac
 fi

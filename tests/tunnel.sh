@@ -15,6 +15,8 @@ T=$(mktemp -d /tmp/lwtun.XXXXXX) || exit 1
 trap 'rm -rf "$T"' EXIT
 mkdir "$T/bin"; printf '#!/bin/sh\nexit 0\n' > "$T/bin/resolvectl"; chmod +x "$T/bin/resolvectl"	# never the host's systemd-resolved
 PATH=$T/bin:$PATH
+# The helper runs as root in the namespace, and as root hibr loads modules only from its installed folder (hibr ADR 0016): the installed hibr runs it
+[ -x /usr/bin/hibr ] && HIBR=/usr/bin/hibr
 export HIBR T PATH
 unshare -rnm sh -c '
 fail=0
