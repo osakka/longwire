@@ -5,6 +5,8 @@ What changed, newest first. The reasons are in [docs/adr](docs/adr/README.md); w
 
 ## 0.5.84
 
+Published: hibr-apps 709ba13, hibr-apt f5ce2f3, hibr-rpm f2264cf, hibr-arch 2d84c9a.
+
 **The rest of longwire uses hibr's own functions too** (LW-25): the Control Panel pane, the launcher and the root helpers (jack, site) no longer run grep, chmod, dirname, sleep or `id -u`; `id -un`/`id -nG`, `stat` (owner, type, size) and the network programs stay.
 
 **Publishing is one command**: `packaging/release.sh VERSION` (catalogue, packages, app, CHANGELOG, tag, the app on the forge), `--dry-run` to check first.
