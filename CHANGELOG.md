@@ -3,7 +3,7 @@
 What changed, newest first. The reasons are in [docs/adr](docs/adr/README.md); what is still to come is in
 [docs/ROADMAP.md](docs/ROADMAP.md). `git log` is the full history.
 
-## 0.5.84 (unreleased)
+## 0.5.84
 
 **The rest of longwire uses hibr's own functions too** (LW-25): the Control Panel pane, the launcher and the root helpers (jack, site) no longer run grep, chmod, dirname, sleep or `id -u`; `id -un`/`id -nG`, `stat` (owner, type, size) and the network programs stay.
 
