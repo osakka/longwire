@@ -290,7 +290,7 @@ static int do_start(sh *s, int ac, char **av, int role)
 	char err[300] = "", sockdef[256], msg[200];
 	lw_node *n;
 	pid_t pid;
-	int i, rc = HIBR_FAIL;
+	int i, rsv, rc = HIBR_FAIL;
 
 	snprintf(c->listen, sizeof c->listen, "0");
 	default_sock(sockdef, sizeof sockdef);
@@ -572,10 +572,14 @@ static int do_start(sh *s, int ac, char **av, int role)
 		if (c->state_dir[0])
 			mkdir(c->state_dir, 0700);
 	}
+	rsv = lw_resolver_start();		/* before any key is loaded: the process that looks the switchboard's name up again holds none (docs/adr/0117) */
 	if (!(n = lw_node_open(c, err, sizeof err))) {
+		if (rsv >= 0)
+			close(rsv);
 		hibr_fail(s, err);
 		goto out;
 	}
+	lw_node_resolver(n, rsv);
 	/* The port is open: nothing needs privilege again. Clear it in this
 	 * process and (by inheritance) in the worker, before anything else runs. */
 	if (lw_caps_drop()) {
@@ -601,7 +605,7 @@ static int do_start(sh *s, int ac, char **av, int role)
 		hibr_title2("lw-worker", role ? "longwire switchboard worker" : "longwire worker");
 		_exit(lw_node_serve(n) ? 1 : 0);
 	}
-	lw_node_release(n);			/* the parent keeps no descriptors */
+	lw_node_release(n);			/* the parent keeps no descriptors (the looker-up's socket too: it ends with the worker) */
 	{
 		char b[32];
 

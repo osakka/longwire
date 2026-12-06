@@ -285,6 +285,10 @@ void lw_node_release(lw_node *n)
 		}
 	if (n->udp >= 0)
 		close(n->udp);
+	if (n->rsv_fd >= 0) {
+		close(n->rsv_fd);
+		n->rsv_fd = -1;
+	}
 	ban_free(n);
 	if (n->udp2 >= 0)
 		close(n->udp2);
@@ -316,13 +320,13 @@ static void close_inherited(const lw_node *n)
 
 	if (!d) {
 		for (fd = 3; fd < max && fd < 65536; fd++)
-			if (fd != n->udp && fd != n->udp2 && fd != n->udp6 && fd != n->uudp && fd != n->port_fd && fd != n->ctl_fd)
+			if (fd != n->udp && fd != n->udp2 && fd != n->udp6 && fd != n->uudp && fd != n->port_fd && fd != n->ctl_fd && fd != n->rsv_fd)
 				close(fd);
 		return;
 	}
 	while ((e = readdir(d))) {
 		fd = atoi(e->d_name);
-		if (fd > 2 && fd != dfd && fd != n->udp && fd != n->udp2 && fd != n->udp6 && fd != n->uudp && fd != n->port_fd && fd != n->ctl_fd)
+		if (fd > 2 && fd != dfd && fd != n->udp && fd != n->udp2 && fd != n->udp6 && fd != n->uudp && fd != n->port_fd && fd != n->ctl_fd && fd != n->rsv_fd)
 			close(fd);
 	}
 	closedir(d);
@@ -386,6 +390,7 @@ int lw_node_serve(lw_node *n)
 		sigemptyset(&pipe);
 		sigaddset(&pipe, SIGPIPE);
 		pthread_sigmask(SIG_BLOCK, &pipe, 0);
+		rsv_thread_start(n);		/* its switchboard's name is looked up again by a thread (docs/adr/0117) */
 	} else {				/* a worker of its own: it holds nothing of its starter's, and is confined */
 		close_inherited(n);
 		{					/* a crash must not leave the seed or the KEM key in a file */

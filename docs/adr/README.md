@@ -125,6 +125,7 @@ yet carries the same `*(planned: M3)*` marker as the rest of the documentation.
 | [0114](0114-a-box-says-its-role-from-the-start.md) | A box says its role from the start | accepted |
 | [0115](0115-a-nat-probe-needs-no-number.md) | A NAT probe needs no number | accepted |
 | [0116](0116-a-node-waits-for-its-switchboards-name.md) | A node waits for its switchboard's name | accepted |
+| [0117](0117-a-silent-switchboards-name-is-looked-up-again.md) | A silent switchboard's name is looked up again | accepted |
 
 ---
 

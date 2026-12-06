@@ -57,6 +57,7 @@ void road_kick(lw_node *n)
 	int i;
 
 	n->next_hb = n->now;				/* the switchboard learns our new address at once */
+	sb_resolve_soon(n);				/* and its name, if it is silent, is looked up again on the new road */
 	n->next_reg = n->now;
 	for (i = 0; i < n->maxpeers; i++) {
 		lw_peer *p = &n->peers[i];

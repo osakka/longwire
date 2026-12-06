@@ -422,6 +422,11 @@ struct lw_node {
 	uint64_t echo_shed;
 	struct sockaddr_storage sb_pre;	/* the switchboard's address, looked up before the jack is attached (sb_pre_len 0: not yet) */
 	socklen_t sb_pre_len;
+	char     sb_hp[200];		/* the switchboard's HOST:PORT as given, looked up again while it is silent (docs/adr/0117) */
+	int      rsv_fd;		/* the name looker-up's socket (-1: none), rsv_busy while a question is out */
+	int      rsv_busy;
+	double   sb_lost;		/* since when there has been no session with the switchboard (0: there is one) */
+	double   sb_rr_next;		/* when its name is next looked up again */
 	int      exit_pi;		/* the member used as the exit, a peer index; -1 none (docs/adr/0056) */
 	char     exit_using[NUMLEN + 1];	/* its number, as last told in an event ("" none) */
 	int      exit_told;		/* an exit event has been emitted at least once */
@@ -564,6 +569,8 @@ void sw_gratuitous(lw_node *n);
 void sw_fragment(lw_node *n, int pi, const uint8_t *body, size_t len, int ctl);	/* ctl: a control message in two parts, not a frame */
 
 void road_kick(lw_node *n);			/* the road changed: tell every peer now, and let every handshake that was backing off try again (also the `road` control word: a phone is told by its system) */
+void sb_resolve_soon(lw_node *n);
+void rsv_thread_start(lw_node *n);
 int  leaf_open(lw_node *n, char *err, size_t errn);
 int  leaf_owns(const lw_node *n, int fam, const uint8_t *ip);
 int  leaf_attach(lw_node *n, int fd);

@@ -5,7 +5,12 @@
  * which stays in C because it is a security check. */
 #define _GNU_SOURCE
 #include <arpa/inet.h>
+#include <dirent.h>
 #include <errno.h>
+#include <pthread.h>
+#include <signal.h>
+#include <stdint.h>
+#include <sys/socket.h>
 #include <fcntl.h>
 #include <ifaddrs.h>
 #include <net/if.h>
@@ -688,6 +693,168 @@ static int resolve_wait(const char *hp, struct sockaddr_storage *ss, socklen_t *
 	return 0;
 }
 
+/* ---- the switchboard's name, looked up again (docs/adr/0117) ----------------------------------------------------------------------------------
+ * A node looks its switchboard's name up as it starts. A name server that answers wrongly then (a broken chain during an outage answered 10.0.0.1 for
+ * a public name) would have the node dial that address for good. So while the switchboard is silent the name is looked up again, every 30 s, and a
+ * different answer moves the node there at once. A failed lookup keeps the address it has. The worker cannot look names up itself: its sandbox
+ * (docs/adr/0062) allows no new socket to a name service's local daemon and loads no library, and a lookup can block for seconds, which the loop
+ * must not. So a small process does it, made before any key is loaded: it holds no key and no capability, and ends when the node does. In an app
+ * (an embedded node: no sandbox, and no process of its own) it is a thread. One question at a time over a socket pair: HOST:PORT out, the answer back. */
+struct rsv_answer {
+	int rc;
+	socklen_t len;
+	struct sockaddr_storage ss;
+};
+
+static void rsv_loop(int fd)
+{
+	char hp[200];
+	struct rsv_answer a;
+	ssize_t r;
+
+	while ((r = recv(fd, hp, sizeof hp - 1, 0)) > 0) {
+		hp[r] = 0;
+		memset(&a, 0, sizeof a);
+		a.len = sizeof a.ss;
+		a.rc = lw_resolve(hp, &a.ss, &a.len);
+		if (send(fd, &a, sizeof a, MSG_NOSIGNAL) != (ssize_t)sizeof a)
+			break;
+	}
+}
+
+int lw_resolver_start(void)
+{
+	int sv[2];
+	pid_t pid;
+
+	if (socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, sv))
+		return -1;
+	fflush(0);
+	if ((pid = fork()) < 0) {
+		close(sv[0]);
+		close(sv[1]);
+		return -1;
+	}
+	if (pid == 0) {
+		DIR *d;
+		struct dirent *e;
+		int fd, keep = sv[1];
+
+		signal(SIGTERM, SIG_DFL);
+		signal(SIGINT, SIG_DFL);
+		signal(SIGPIPE, SIG_IGN);
+		if (lw_caps_drop())
+			_exit(1);
+		if ((fd = open("/dev/null", O_RDWR)) >= 0) {	/* not the starter's output either: whoever reads that (a test, a pipe) waits for it to close */
+			dup2(fd, 0);
+			dup2(fd, 1);
+			dup2(fd, 2);
+			if (fd > 2)
+				close(fd);
+		}
+		setsid();				/* nor its terminal's signals */
+		if ((d = opendir("/proc/self/fd"))) {	/* nothing of the starter's but the one socket */
+			while ((e = readdir(d)))
+				if ((fd = atoi(e->d_name)) > 2 && fd != keep && fd != dirfd(d))
+					close(fd);
+			closedir(d);
+		}
+		rsv_loop(keep);
+		_exit(0);
+	}
+	close(sv[1]);
+	return sv[0];
+}
+
+void lw_node_resolver(lw_node *n, int fd)
+{
+	n->rsv_fd = fd;
+}
+
+static void *rsv_thread(void *a)
+{
+	int fd = (int)(intptr_t)a;
+
+	rsv_loop(fd);
+	close(fd);
+	return 0;
+}
+
+/* An embedded node's looker-up: a thread, made when the loop starts. */
+void rsv_thread_start(lw_node *n)
+{
+	int sv[2];
+	pthread_t t;
+
+	if (n->rsv_fd >= 0 || socketpair(AF_UNIX, SOCK_SEQPACKET | SOCK_CLOEXEC, 0, sv))
+		return;
+	if (pthread_create(&t, 0, rsv_thread, (void *)(intptr_t)sv[1])) {
+		close(sv[0]);
+		close(sv[1]);
+		return;
+	}
+	pthread_detach(t);
+	n->rsv_fd = sv[0];
+}
+
+static void sb_resolve_timers(lw_node *n)
+{
+	lw_peer *p;
+	struct rsv_answer a;
+
+	if (n->sb < 0 || n->rsv_fd < 0 || !n->sb_hp[0])
+		return;
+	p = &n->peers[n->sb];
+	if (n->rsv_busy) {
+		ssize_t r = recv(n->rsv_fd, &a, sizeof a, MSG_DONTWAIT);
+
+		if (r == 0 || (r < 0 && errno != EAGAIN && errno != EWOULDBLOCK)) {	/* the looker-up is gone: the node goes on with what it has */
+			close(n->rsv_fd);
+			n->rsv_fd = -1;
+			return;
+		}
+		if (r != (ssize_t)sizeof a)
+			return;
+		n->rsv_busy = 0;
+		if (!a.rc && !p->cur.valid && (a.len != p->eplen || memcmp(&a.ss, &p->ep, a.len))) {
+			char was[64], now[64];
+
+			addr_str(&p->ep, was, sizeof was);
+			memcpy(&p->ep, &a.ss, sizeof p->ep);
+			p->eplen = a.len;
+			addr_str(&p->ep, now, sizeof now);
+			p->hs.tries = 0;			/* dialled at once, not after the back-off the old address earned */
+			p->hs.next_retry = n->now;
+			p->last_hs_try = 0;
+			n->sb_quiet = 0;			/* and said again if the new one is silent too (sb_quiet_timers) */
+			n->sb_probe = 0;
+			n->sb_big = 0;
+			n->sb_quiet_host = 0;
+			ev_emit(n, "{\"event\":\"switchboard-moved\",\"from\":\"%s\",\"to\":\"%s\"}", was, now);
+		}
+	}
+	if (p->cur.valid) {
+		n->sb_lost = 0;
+		return;
+	}
+	if (!n->sb_lost) {
+		n->sb_lost = n->now;
+		n->sb_rr_next = n->now + 15.0;		/* a switchboard that is only slow to answer is not looked up again */
+	}
+	if (!n->rsv_busy && n->now >= n->sb_rr_next) {
+		if (send(n->rsv_fd, n->sb_hp, strlen(n->sb_hp), MSG_DONTWAIT | MSG_NOSIGNAL) == (ssize_t)strlen(n->sb_hp))
+			n->rsv_busy = 1;
+		n->sb_rr_next = n->now + 30.0;
+	}
+}
+
+/* The road changed: the switchboard's name is looked up again with the next look, not 30 s on. */
+void sb_resolve_soon(lw_node *n)
+{
+	if (n->sb_lost)
+		n->sb_rr_next = n->now;
+}
+
 /* Register with a switchboard given as HOST:PORT/KEY (for a switchboard worker: the registry of codes). */
 /* A node's switchboard is looked up before the jack is attached: once a node holds a jack that takes everything (docs/adr/0045, 0056), every
  * packet of the machine goes into the line, name lookups too, and there is no way out through it until a call is up. */
@@ -737,6 +904,7 @@ int sb_connect(lw_node *n, const char *spec, char *err, size_t errn)
 	p->dial = 1;
 	p->is_sb = 1;
 	n->sb = (int)(p - n->peers);
+	snprintf(n->sb_hp, sizeof n->sb_hp, "%s", hp);
 	return 0;
 }
 
@@ -749,6 +917,7 @@ int node_init(lw_node *n, char *err, size_t errn)
 		return -1;
 	}
 	n->sb = -1;
+	n->rsv_fd = -1;
 	n->exit_pi = -1;
 	n->ncalls = n->maxpeers;
 	n->calls = calloc((size_t)n->ncalls, sizeof *n->calls);
@@ -1834,6 +2003,7 @@ void node_timers(lw_node *n)
 	road_timers(n);
 	registration_timers(n);
 	sb_quiet_timers(n);
+	sb_resolve_timers(n);
 	sas_timers(n);
 	pmp_timers(n);
 	spray_reap(n);

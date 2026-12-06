@@ -60,6 +60,7 @@ check: all lint
 	sh tests/natprobe.sh
 	sh tests/homenet.sh
 	sh tests/resolvewait.sh
+	sh tests/sbmoved.sh
 	sh tests/presence.sh
 	sh tests/ipv6.sh
 	sh tests/panel.sh

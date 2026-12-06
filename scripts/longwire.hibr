@@ -194,6 +194,7 @@ announce() {
 	member-evicted)   say "·  ${e[number]} was evicted from the line" ;;
 	evicted)          say "⚠  you were evicted from line ${e[line]}" ;;
 	switchboard-silent) say "⚠  no answer from the switchboard at ${e[ep]} (UDP) for 15 s: $(sb_quiet_why "${e[host]}")" ;;
+	switchboard-moved) say "·  the switchboard's name now points at ${e[to]} (was ${e[from]}): dialling it there" ;;
 	road-changed)     case ${e[road]} in
 	                  down) say "⚠  no network: waiting quietly, nothing is sent until one is back" ;;
 	                  back) say "·  the network is back: reconnecting at once" ;;
