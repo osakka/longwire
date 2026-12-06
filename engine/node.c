@@ -390,7 +390,6 @@ int lw_node_serve(lw_node *n)
 		sigemptyset(&pipe);
 		sigaddset(&pipe, SIGPIPE);
 		pthread_sigmask(SIG_BLOCK, &pipe, 0);
-		rsv_thread_start(n);		/* its switchboard's name is looked up again by a thread (docs/adr/0117) */
 	} else {				/* a worker of its own: it holds nothing of its starter's, and is confined */
 		close_inherited(n);
 		{					/* a crash must not leave the seed or the KEM key in a file */

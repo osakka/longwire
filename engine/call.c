@@ -780,7 +780,8 @@ static void *rsv_thread(void *a)
 	return 0;
 }
 
-/* An embedded node's looker-up: a thread, made when the loop starts. */
+/* An embedded node's looker-up: a thread for one lookup, made when one is wanted and ended when its answer is in (the node closes its end), so a
+ * running node that needs none holds no thread and no descriptor for it. */
 void rsv_thread_start(lw_node *n)
 {
 	int sv[2];
@@ -802,7 +803,7 @@ static void sb_resolve_timers(lw_node *n)
 	lw_peer *p;
 	struct rsv_answer a;
 
-	if (n->sb < 0 || n->rsv_fd < 0 || !n->sb_hp[0])
+	if (n->sb < 0 || !n->sb_hp[0] || (n->rsv_fd < 0 && !n->cfg.embedded))
 		return;
 	p = &n->peers[n->sb];
 	if (n->rsv_busy) {
@@ -816,6 +817,10 @@ static void sb_resolve_timers(lw_node *n)
 		if (r != (ssize_t)sizeof a)
 			return;
 		n->rsv_busy = 0;
+		if (n->cfg.embedded) {			/* its thread ends with this */
+			close(n->rsv_fd);
+			n->rsv_fd = -1;
+		}
 		if (!a.rc && !p->cur.valid && (a.len != p->eplen || memcmp(&a.ss, &p->ep, a.len))) {
 			char was[64], now[64];
 
@@ -842,7 +847,9 @@ static void sb_resolve_timers(lw_node *n)
 		n->sb_rr_next = n->now + 15.0;		/* a switchboard that is only slow to answer is not looked up again */
 	}
 	if (!n->rsv_busy && n->now >= n->sb_rr_next) {
-		if (send(n->rsv_fd, n->sb_hp, strlen(n->sb_hp), MSG_DONTWAIT | MSG_NOSIGNAL) == (ssize_t)strlen(n->sb_hp))
+		if (n->rsv_fd < 0)
+			rsv_thread_start(n);
+		if (n->rsv_fd >= 0 && send(n->rsv_fd, n->sb_hp, strlen(n->sb_hp), MSG_DONTWAIT | MSG_NOSIGNAL) == (ssize_t)strlen(n->sb_hp))
 			n->rsv_busy = 1;
 		n->sb_rr_next = n->now + 30.0;
 	}
