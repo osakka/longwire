@@ -3,7 +3,7 @@
 What changed, newest first. The reasons are in [docs/adr](docs/adr/README.md); what is still to come is in
 [docs/ROADMAP.md](docs/ROADMAP.md). `git log` is the full history.
 
-## 0.5.85 (unreleased)
+## 0.5.85
 
 **A box finds its switchboard again when the switchboard's name was answered wrongly** (BUG-16, reported by the site): a node looked the name up only as it started, so a wrong answer during an outage (10.0.0.1) was dialled for good. While the switchboard is silent its name is now looked up again every 30 s, by a helper process without keys or capabilities, and a new answer is dialled at once (`switchboard-moved`; [ADR 0117](docs/adr/0117-a-silent-switchboards-name-is-looked-up-again.md)).
 
