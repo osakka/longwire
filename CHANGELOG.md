@@ -5,6 +5,8 @@ What changed, newest first. The reasons are in [docs/adr](docs/adr/README.md); w
 
 ## 0.5.85
 
+Published: hibr-apps 5de62da, hibr-apt a52e2d0, hibr-rpm 44c8f5e, hibr-arch 94ce88f.
+
 **A box finds its switchboard again when the switchboard's name was answered wrongly** (BUG-16, reported by the site): a node looked the name up only as it started, so a wrong answer during an outage (10.0.0.1) was dialled for good. While the switchboard is silent its name is now looked up again every 30 s, by a helper process without keys or capabilities, and a new answer is dialled at once (`switchboard-moved`; [ADR 0117](docs/adr/0117-a-silent-switchboards-name-is-looked-up-again.md)).
 
 ## 0.5.84
