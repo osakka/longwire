@@ -14,7 +14,7 @@
 # Environment: HIBR_TREE (a built hibr tree for mkindex, default /home/osakka/hibr), HIBR_SRC_PUBLISH (hibr's tree with packaging/*/publish.sh,
 # default /home/osakka/hibr), APPS/APT/RPM/ARCH (the four repositories, default ~/hibr-apps, ~/hibr-apt, ~/hibr-rpm, ~/hibr-arch), LW_KEYSTORE and
 # LW_KEYPASS (the app's signing key and its password file, default ~/.config/longwire/android.keystore and .pass), FORGE_PASS (the forge login's
-# password file, default ~/.forge-agents-password; it goes into a 0600 netrc that is removed at the end, never onto a command line), COMMIT_TRAILER
+# password file, default ~/.config/cix/lab-forge.token, the lab account's; it goes into a 0600 netrc that is removed at the end, never onto a command line), COMMIT_TRAILER
 # (trailer lines for the CHANGELOG commit, if the one who runs it signs commits so).
 set -eu
 DRY=0
@@ -28,7 +28,7 @@ HP=${HIBR_SRC_PUBLISH:-/home/osakka/hibr}
 APPS=${APPS:-$HOME/hibr-apps}; APT=${APT:-$HOME/hibr-apt}; RPM=${RPM:-$HOME/hibr-rpm}; ARCH=${ARCH:-$HOME/hibr-arch}
 KS=${LW_KEYSTORE:-$HOME/.config/longwire/android.keystore}
 KP=${LW_KEYPASS:-$HOME/.config/longwire/android.keystore.pass}
-FP=${FORGE_PASS:-$HOME/.forge-agents-password}
+FP=${FORGE_PASS:-$HOME/.config/cix/lab-forge.token}
 SDK=$HOME/.cache/longwire-android
 REL=$(git rev-parse --short HEAD)
 say() { echo "release: $*"; }
@@ -119,6 +119,6 @@ say "tagged v$VER on $REL and pushed"
 N=$(mktemp)
 chmod 600 "$N"
 trap 'rm -f "$N"' EXIT
-printf 'machine git.uk.home.arpa login agents password %s\n' "$(cat "$FP")" > "$N"
+printf 'machine git.uk.home.arpa login lab password %s\n' "$(cat "$FP")" > "$N"
 ( cd "$MAIN" && NETRC=$N sh packaging/android-release.sh "$VER" "$HOME/longwire-$VER.apk" )
 say "done: v$VER is published; tell the sessions \"done\", and remove this worktree (git worktree remove $WT)"
