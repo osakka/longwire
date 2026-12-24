@@ -12,7 +12,7 @@
 # committed, the tag made on the release commit, both pushed. --dry-run checks everything it needs and changes nothing.
 #
 # Environment: HIBR_TREE (a built hibr tree for mkindex, default /home/osakka/hibr), HIBR_SRC_PUBLISH (hibr's tree with packaging/*/publish.sh,
-# default /home/osakka/hibr), APPS/APT (the two repositories, default ~/hibr-apps, ~/hibr-apt), LW_KEYSTORE and
+# default /home/osakka/hibr), APPS (the catalogue, default ~/hibr-apps), LW_KEYSTORE and
 # LW_KEYPASS (the app's signing key and its password file, default ~/.config/longwire/android.keystore and .pass), FORGE_PASS (the forge login's
 # password file, default ~/.config/cix/lab-forge.token, the lab account's; it goes into a 0600 netrc that is removed at the end, never onto a command line), COMMIT_TRAILER
 # (trailer lines for the CHANGELOG commit, if the one who runs it signs commits so).
@@ -25,7 +25,7 @@ WT=$PWD
 MAIN=$(cd "$(git rev-parse --git-common-dir)/.." && pwd)
 HIBR_TREE=${HIBR_TREE:-/home/osakka/hibr}
 HP=${HIBR_SRC_PUBLISH:-/home/osakka/hibr}
-APPS=${APPS:-$HOME/hibr-apps}; APT=${APT:-$HOME/hibr-apt}
+APPS=${APPS:-$HOME/hibr-apps}
 KS=${LW_KEYSTORE:-$HOME/.config/longwire/android.keystore}
 KP=${LW_KEYPASS:-$HOME/.config/longwire/android.keystore.pass}
 FP=${FORGE_PASS:-$HOME/.config/cix/lab-forge.token}
@@ -44,10 +44,10 @@ P=build/pkg
 for f in "$P/longwire_${VER}-1_amd64.deb" "$P/longwire-${VER}-1.x86_64.rpm" "$P/longwire-${VER}-1-x86_64.pkg.tar.gz"; do
 	[ -r "$f" ] || die "no $f: run 'make packages' (the check's pkg test makes them)"
 done
-for r in "$APPS" "$APT"; do
+for r in "$APPS"; do
 	[ -z "$(git -C "$r" status --porcelain)" ] || die "$r has changes of its own"
 done
-for f in "$KS" "$KP" "$FP" "$HIBR_TREE/build/hibr" "$HP/packaging/deb/publish.sh"; do
+for f in "$KS" "$KP" "$FP" "$HIBR_TREE/build/hibr"; do
 	[ -r "$f" ] || die "no $f"
 done
 APKS=$(ls -d "$SDK"/sdk/build-tools/*/apksigner 2> /dev/null | tail -1)
@@ -56,7 +56,7 @@ say "v$VER from $REL in $WT: everything is in place"
 [ $DRY = 0 ] || { say "dry run: nothing changed"; exit 0; }
 
 # --- the four repositories, up to date
-for r in "$APPS" "$APT"; do
+for r in "$APPS"; do
 	git -C "$r" fetch -q origin
 	git -C "$r" merge -q --ff-only "origin/$(git -C "$r" rev-parse --abbrev-ref HEAD)" || die "$r has diverged from its origin"
 done
@@ -80,13 +80,8 @@ done
 A=$(git -C "$APPS" rev-parse --short HEAD)
 say "catalogue $A"
 
-# --- the packages
-( cd "$HP" && sh packaging/deb/publish.sh "$WT/$P/longwire_${VER}-1_amd64.deb" > /dev/null )
-for r in "$APT"; do	# hibr-arch and hibr-rpm are the packager's alone (hibr-distributor): it publishes there at the version tag
-	[ -z "$(git -C "$r" status --porcelain)" ] && [ "$(git -C "$r" rev-list --count '@{u}..HEAD')" = 0 ] || die "$r is not clean and pushed after its publish"
-done
-D=$(git -C "$APT" rev-parse --short HEAD)
-say "packages hibr-apt $D; the packager publishes the others"
+# --- the packages: hibr-distributor builds, tries, signs and publishes them at the version tag pushed below
+D="by the packager"
 R="by the packager"
 K="by the packager"
 
