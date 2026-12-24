@@ -1,0 +1,8 @@
+# What of this project the packager publishes in hibr's catalogue at a version tag: the file, a tab, its place.
+apps/switchboard.hibr	apps/switchboard.hibr
+bundles/longwire.json	bundles/longwire.json
+scripts/longwire-switchboard.hibr	cli/longwire-switchboard.hibr
+scripts/longwire.hibr	cli/longwire.hibr
+control-panel/longwire.hibr	control-panel/longwire.hibr
+control-strip/longwire.hibr	control-strip/longwire.hibr
+menubar/longwire.hibr	menubar/longwire.hibr
