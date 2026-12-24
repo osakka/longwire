@@ -1,0 +1,9 @@
+#!/usr/bin/env hibr
+# SPDX-License-Identifier: GPL-3.0-or-later
+# What an installed longwire must do before a release of it is published, run on a
+# clean system by hibr-distributor's trial: its module loads into the hibr
+# published there.
+set -u
+mod load longwire || { echo "the module longwire does not load"; exit 1; }
+
+echo "longwire works"

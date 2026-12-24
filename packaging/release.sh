@@ -41,7 +41,7 @@ die() { echo "release: $*" >&2; exit 1; }
 grep -q "^## $VER\$" "$MAIN/CHANGELOG.md" || die "CHANGELOG.md in $MAIN has no '## $VER' section"
 ! git -C "$MAIN" rev-parse -q --verify "refs/tags/v$VER" > /dev/null || die "v$VER is tagged already"
 P=build/pkg
-for f in "$P/longwire_${VER}-1_amd64.deb" "$P/longwire-${VER}-1.x86_64.rpm" "$P/longwire-${VER}-1-x86_64.pkg.tar.zst"; do
+for f in "$P/longwire_${VER}-1_amd64.deb" "$P/longwire-${VER}-1.x86_64.rpm" "$P/longwire-${VER}-1-x86_64.pkg.tar.gz"; do
 	[ -r "$f" ] || die "no $f: run 'make packages' (the check's pkg test makes them)"
 done
 for r in "$APPS" "$APT" "$RPM" "$ARCH"; do
@@ -83,7 +83,7 @@ say "catalogue $A"
 # --- the packages
 ( cd "$HP" && sh packaging/deb/publish.sh "$WT/$P/longwire_${VER}-1_amd64.deb" > /dev/null && \
 	sh packaging/rpm/publish.sh "$WT/$P/longwire-${VER}-1.x86_64.rpm" > /dev/null && \
-	sh packaging/arch/publish.sh "$WT/$P/longwire-${VER}-1-x86_64.pkg.tar.zst" > /dev/null )
+	sh packaging/arch/publish.sh "$WT/$P/longwire-${VER}-1-x86_64.pkg.tar.gz" > /dev/null )
 for r in "$APT" "$RPM" "$ARCH"; do
 	[ -z "$(git -C "$r" status --porcelain)" ] && [ "$(git -C "$r" rev-list --count '@{u}..HEAD')" = 0 ] || die "$r is not clean and pushed after its publish"
 done
