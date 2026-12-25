@@ -3,6 +3,14 @@
 What changed, newest first. The reasons are in [docs/adr](docs/adr/README.md); what is still to come is in
 [docs/ROADMAP.md](docs/ROADMAP.md). `git log` is the full history.
 
+## 0.5.86
+
+**The Android app comes from the packager,** as the packages do: built from the version tag, signed and published, with an address the F-Droid app can follow, so a phone gets each new version by itself.
+
+**The Android app has a new signing key.** A phone with an earlier one keeps it, without updates, until it is removed and the new one installed; write down the 33 words first. Restoring from them has not been tried on a phone yet.
+
+Nothing else changed since 0.5.85. A release is a tag now, and `packaging/release.sh` and `packaging/android-release.sh` are gone.
+
 ## 0.5.85
 
 Published: hibr-apps 5de62da, hibr-apt a52e2d0, hibr-rpm 44c8f5e, hibr-arch 94ce88f.

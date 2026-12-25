@@ -78,7 +78,7 @@ hibr at `HIBR_MIN` (the oldest release the suite has been run against), and its 
 [ADR 0028](adr/0028-one-deb-and-the-others-from-it.md). The three are published in hibr's own signed repositories, which also carry hibr (set one up as hibr's README says, then
 `apt install longwire`, `dnf install longwire` or `pacman -S longwire`). A Homebrew formula is *(planned: M5)*, and waits for macOS.
 
-**Publishing a release** is one command, from the worktree the check ran on, once the other sessions that write the shared repositories have cleared it: `packaging/release.sh VERSION` publishes the catalogue entries, the three packages and the Android app (on the forge's release of the tag, the only APK kept there), records the publish in CHANGELOG.md, tags the release and pushes. `--dry-run` checks that everything it needs is in place and changes nothing.
+**Publishing a release** is a tag: `VERSION` and every file that carries it raised together, a CHANGELOG section, one commit on main, then `git tag -a vVERSION` and push it. The packager (hibr-distributor) builds the Debian, Fedora and Arch packages and the Android app from the tag, tries the packages on clean systems, signs all of them and publishes them, with the files `packaging/catalogue` names. If one does not build, nothing is published and it says why. Nothing is published by hand.
 
 **The services.** `longwire-switchboard.service` runs a switchboard: put `ARGS="--listen 6741 --registry none"` (or your
 registry) in `/etc/longwire/switchboard.conf` and enable it. `longwire@NIC.service` runs a spliced site node on `NIC` with the
@@ -97,7 +97,7 @@ node: it never reaches a key ([ADR 0032](adr/0032-the-services-share-their-contr
 The scripts declare what they need in their headers, so the catalogue checks before it fetches:
 
 ```sh
-app longwire "One long wire between your sites: dial a number, share a LAN" 0.5.85
+app longwire "One long wire between your sites: dial a number, share a LAN" 0.5.86
 # modules: longwire
 ```
 

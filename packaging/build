@@ -1,15 +1,15 @@
 #!/bin/sh
 # SPDX-License-Identifier: GPL-3.0-or-later
-# builds: debian fedora arch
+# builds: debian fedora arch android
 # needs: hibr
 # longwire's packages, one FORMAT into the folder OUT, as hibr-distributor's builder
 # asks (its docs/packaging-build.md), and as anyone may run it with hibr's
 # source beside this one, or HIBR_SRC naming it:
-#   packaging/build deb|rpm|arch OUT
+#   packaging/build deb|rpm|arch|apk OUT
 # The rpm and the Arch package hold the .deb's own files, so it is made first,
 # in a folder of its own.
 set -eu
-[ $# = 2 ] || { echo "usage: packaging/build deb|rpm|arch OUT" >&2; exit 2; }
+[ $# = 2 ] || { echo "usage: packaging/build deb|rpm|arch|apk OUT" >&2; exit 2; }
 cd "$(dirname "$0")/.."
 rev=${PKG_REVISION:-1}
 # made for one Debian release alone, it may need that release's own libc
@@ -29,8 +29,14 @@ rpm | arch)
 		ARCH_PKGREL=$rev sh packaging/arch/build-pkg.sh "$deb" "$2"
 	fi
 	;;
+apk)
+	# Android's tools are the builder's, beside ANDROID_HOME; the app is left unsigned, as whoever publishes it signs it
+	out=$(cd "$2" && pwd)
+	LW_ANDROID_CACHE=${ANDROID_HOME:+${ANDROID_HOME%/sdk}} LW_JAVA_HOME=${JAVA_HOME-} LW_KEYSTORE="" sh android/build-apk.sh
+	cp "build/android/longwire-$(cat VERSION).apk.unsigned" "$out/"
+	;;
 *)
-	echo "packaging/build: longwire makes deb, rpm and arch, not $1" >&2
+	echo "packaging/build: longwire makes deb, rpm, arch and apk, not $1" >&2
 	exit 2
 	;;
 esac

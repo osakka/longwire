@@ -27,8 +27,8 @@ compiler rule ([ADR 0021](adr/0021-tcc-is-the-compiler-without-exception.md)); t
 **Signing is yours.** Android installs nothing unsigned. Point the script at your key: `LW_KEYSTORE=~/my.jks LW_KEY_ALIAS=longwire sh android/build-apk.sh` (it asks for the password), which writes
 `build/android/longwire-VERSION.apk`; or sign the `.unsigned` file yourself with the SDK's `build-tools/36.0.0/apksigner sign --ks KEYSTORE --out longwire.apk longwire-VERSION.apk.unsigned`. Without a key it writes `longwire-VERSION.apk.unsigned`; no key is made or kept for you. Install with `adb install build/android/longwire-VERSION.apk`, or copy the file to the phone.
 
-**The published app.** Each release's signed APK is attached to that release on the forge, and only the newest is kept (the one before is taken off when a new one is attached, to keep the space):
-`https://git.uk.home.arpa/itdlabs/longwire/releases/download/vVERSION/longwire-VERSION.apk`, for example `.../download/v0.5.83/longwire-0.5.83.apk`. `packaging/android-release.sh VERSION APK` does it, with the forge login read from a netrc file (`NETRC=`), never from a command line.
+**The published app.** The packager builds the app at each version tag (`packaging/build apk`), signs it with its own key for apps and publishes it: the packager's page for longwire has the download, and the address to add to the F-Droid app, which then brings each new version.
+An app signed with another key, as those up to 0.5.85 are, is not updated by it: Android asks for the old one to be removed first. Write down the 33 words before that: they are what brings the phone's number back. **That has not been tried on a phone yet**, so a phone that matters keeps the app it has until it has been; the old app goes on working, without updates.
 
 ## Enrolling a phone
 

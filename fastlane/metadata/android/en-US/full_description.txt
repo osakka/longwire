@@ -1,0 +1,1 @@
+Longwire joins your phone to your home network over the internet, as if it were plugged in there. You dial a number; a small switchboard introduces the two ends, and they then talk directly, encrypted.
