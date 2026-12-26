@@ -3,6 +3,11 @@
 What changed, newest first. The reasons are in [docs/adr](docs/adr/README.md); what is still to come is in
 [docs/ROADMAP.md](docs/ROADMAP.md). `git log` is the full history.
 
+## 0.5.87
+
+- The Android app has its picture in F-Droid's list too, the telephone it has on
+  the phone.
+
 ## 0.5.86
 
 **The Android app comes from the packager,** as the packages do: built from the version tag, signed and published, with an address the F-Droid app can follow, so a phone gets each new version by itself.
